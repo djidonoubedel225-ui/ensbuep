@@ -52,8 +52,10 @@
     line-height: 1.85;
     color: #596575;
     text-align: justify;
-    hyphens: auto;
-    -webkit-hyphens: auto;
+    hyphens: none;
+    -webkit-hyphens: none;
+    word-break: normal;
+    overflow-wrap: normal;
 }
 
 .bp-text .presentation-paragraph:first-child {
@@ -137,7 +139,9 @@
     line-height: 1.7;
     color: #596575;
     text-align: justify;
-    hyphens: auto;
+    hyphens: none;
+    word-break: normal;
+    overflow-wrap: normal;
 }
 
 /* ---------- Calendrier ---------- */
