@@ -1590,6 +1590,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       ${group.is_active ? "Désactiver" : "Activer"}
      </button>
 
+     <button
+      class="danger"
+      data-delete-group="${escapeHTML(group.id)}"
+      type="button"
+     >Supprimer</button>
+
     </div>
 
    </article>
@@ -1611,6 +1617,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   groupList.querySelectorAll("[data-toggle-group]").forEach(button => {
    button.addEventListener("click",() => {
     toggleGroup(button.dataset.toggleGroup);
+   });
+  });
+
+  groupList.querySelectorAll("[data-delete-group]").forEach(button => {
+   button.addEventListener("click",() => {
+    deleteGroup(button.dataset.deleteGroup);
    });
   });
 
@@ -1780,6 +1792,66 @@ document.addEventListener("DOMContentLoaded", async () => {
 
    console.error("[STATUT GROUPE]",error);
    notify("Modification impossible : " + error.message);
+
+  }
+
+ }
+
+ // SUPPRESSION GROUPE
+
+ async function deleteGroup(id) {
+
+  const group = groups.find(item => item.id === id);
+
+  if(!group) return;
+
+  const memberCount = memberships.filter(m => m.group_id === id).length;
+
+  const message =
+   "Supprimer définitivement le groupe « " + group.name + " » ?" +
+   (memberCount
+    ? " " + memberCount + " administrateur(s) le perdront ; leurs autres groupes ne sont pas touchés."
+    : "") +
+   " Cette opération est irréversible.";
+
+  if(!confirm(message)) return;
+
+  try {
+
+   // Suppression explicite des liaisons, sans dépendre d'une cascade côté base.
+   const {error:membersError} = await db
+    .from("admin_group_members")
+    .delete()
+    .eq("group_id",id);
+
+   if(membersError) throw membersError;
+
+   const {error:rightsError} = await db
+    .from("group_permissions")
+    .delete()
+    .eq("group_id",id);
+
+   if(rightsError) throw rightsError;
+
+   const {error} = await db
+    .from("permission_groups")
+    .delete()
+    .eq("id",id);
+
+   if(error) throw error;
+
+   document.getElementById("rightsPanel").classList.add("hidden");
+   closeGroupForm();
+
+   await loadGroups();
+   await loadAdmins();
+
+   notify("Groupe supprimé.","success");
+
+  } catch(error) {
+
+   console.error("[SUPPRESSION GROUPE]",error);
+   notify("Suppression impossible : " + error.message);
 
   }
 
