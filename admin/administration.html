@@ -138,7 +138,7 @@ input:focus,textarea:focus,select:focus{
 .rights-table input{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
 .rights-na{color:var(--muted)}
 </style>
-<link rel="stylesheet" href="admin-site.css?v=79">
+<link rel="stylesheet" href="admin-site.css?v=80">
 <link rel="stylesheet" href="admin-sidebar.css?v=78">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -247,106 +247,116 @@ input:focus,textarea:focus,select:focus{
   </form>
  </div>
 
- <!-- PHOTO ADMINISTRATEUR -->
- <div class="panel">
-  <h3>Photo d'un administrateur</h3>
-  <p class="note">
-   Sélectionnez un administrateur, puis ajoutez ou remplacez sa photo de profil.
-   La photo sera affichée dans la liste des administrateurs et sur son tableau de bord.
-  </p>
-
-  <form id="photoForm">
-   <div class="form-grid">
-    <div class="group full">
-     <label for="photoAdminSelect">Administrateur concerné *</label>
-     <select id="photoAdminSelect" required>
-      <option value="">Sélectionner un administrateur</option>
-     </select>
-    </div>
-
-    <div class="group full">
-     <label for="adminPhotoInput">Choisir une photo *</label>
-     <input
-      type="file"
-      id="adminPhotoInput"
-      accept="image/jpeg,image/png,image/webp"
-      required
-     >
-    </div>
-   </div>
-
-   <div class="photo-area">
-    <img
-     id="photoPreview"
-     class="photo-preview"
-     src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='105'%3E%3Crect width='100%25' height='100%25' fill='%23edf2f8'/%3E%3C/svg%3E"
-     alt="Aperçu de la photo"
-    >
-    <div class="photo-hint">
-     Formats acceptés : JPG, PNG et WebP.<br>
-     Taille maximale : 5 Mo.<br>
-     Choisissez une photo adaptée à un profil institutionnel.
-    </div>
-   </div>
-
-   <div class="form-actions">
-    <button class="primary" id="savePhotoButton" type="submit">
-     Enregistrer la photo
-    </button>
-    <button class="secondary" id="resetPhotoButton" type="button">
-     Annuler
-    </button>
-    <button class="danger" id="deletePhotoButton" type="button" hidden>
-     Supprimer la photo actuelle
-    </button>
-   </div>
-  </form>
- </div>
-
- <!-- MODIFICATION -->
- <div class="panel hidden" id="editAdminPanel">
-  <h3>Modifier un administrateur</h3>
-  <p class="note">
-   Modifiez le nom et les groupes d'accès de l'administrateur sélectionné.
-   Un administrateur peut appartenir à plusieurs groupes.
-   L'adresse e-mail ne peut pas être modifiée ici.
-  </p>
-
-  <form id="editAdminForm">
-   <input type="hidden" id="editAdminId">
-
-   <div class="form-grid">
-    <div class="group">
-     <label for="editAdminName">Nom et prénoms *</label>
-     <input id="editAdminName" required maxlength="150">
-    </div>
-    <div class="group">
-     <label for="editAdminEmail">Adresse e-mail</label>
-     <input id="editAdminEmail" type="email" disabled>
-    </div>
-    <div class="group full">
-     <span class="group-label">Groupes d'accès</span>
-     <div id="editAdminGroups" class="group-checks"></div>
-    </div>
-   </div>
-
-   <div class="form-actions">
-    <button class="primary" id="saveAdminEdit" type="submit">Enregistrer les modifications</button>
-    <button class="secondary" id="cancelAdminEdit" type="button">Annuler</button>
-   </div>
-  </form>
- </div>
-
- <!-- LISTE -->
+ <!-- LISTE DES ADMINISTRATEURS -->
  <div class="panel">
   <h3>Administrateurs enregistrés</h3>
   <p class="note">
-   Vous pouvez modifier les informations, changer les groupes,
-   suspendre ou réactiver un compte et demander sa suppression.
+   Cliquez sur un administrateur pour modifier sa photo et ses informations,
+   gérer ses groupes d'accès, suspendre son compte ou demander sa suppression.
   </p>
 
-  <div id="adminList" class="list">
-   <div class="empty">Chargement des administrateurs...</div>
+  <div class="table-wrap">
+   <table class="admin-table">
+    <thead>
+     <tr>
+      <th scope="col">Photo</th>
+      <th scope="col">Nom et prénoms</th>
+      <th scope="col">Adresse e-mail</th>
+      <th scope="col">Rôle</th>
+      <th scope="col">Groupes d'accès</th>
+      <th scope="col">Statut</th>
+      <th scope="col"><span class="sr-only">Action</span></th>
+     </tr>
+    </thead>
+    <tbody id="adminList">
+     <tr><td colspan="7" class="empty">Chargement des administrateurs...</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+
+ <!-- FENETRE DE GESTION D'UN ADMINISTRATEUR -->
+ <div class="admin-detail-overlay" id="adminDetail" hidden>
+  <div class="admin-detail" role="dialog" aria-modal="true" aria-labelledby="adminDetailTitle">
+
+   <div class="admin-detail-head">
+    <div>
+     <h3 id="adminDetailTitle">Administrateur</h3>
+     <p class="admin-detail-sub" id="adminDetailSub"></p>
+    </div>
+    <button class="secondary" id="closeAdminDetail" type="button">Fermer</button>
+   </div>
+
+   <div class="admin-detail-body">
+
+    <p class="feedback" id="detailFeedback" role="status"></p>
+
+    <section class="detail-block">
+     <h4>Photo de profil</h4>
+     <form id="photoForm">
+      <div class="photo-area">
+       <img
+        id="photoPreview"
+        class="photo-preview"
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='105' height='105'%3E%3Crect width='100%25' height='100%25' fill='%23edf2f8'/%3E%3C/svg%3E"
+        alt="Aperçu de la photo"
+       >
+       <div class="photo-hint">
+        Formats acceptés : JPG, PNG et WebP.<br>
+        Taille maximale : 5 Mo.
+       </div>
+      </div>
+
+      <div class="group">
+       <label for="adminPhotoInput">Ajouter ou remplacer la photo</label>
+       <input type="file" id="adminPhotoInput" accept="image/jpeg,image/png,image/webp">
+      </div>
+
+      <div class="form-actions">
+       <button class="primary" id="savePhotoButton" type="submit">Enregistrer la photo</button>
+       <button class="danger" id="deletePhotoButton" type="button" hidden>Supprimer la photo actuelle</button>
+      </div>
+     </form>
+    </section>
+
+    <section class="detail-block" id="infoBlock">
+     <h4>Informations et groupes d'accès</h4>
+     <p class="note" id="principalNote" hidden>
+      Compte protégé : l'administrateur principal ne peut être ni modifié, ni suspendu, ni supprimé.
+     </p>
+
+     <form id="editAdminForm">
+      <div class="form-grid">
+       <div class="group">
+        <label for="editAdminName">Nom et prénoms *</label>
+        <input id="editAdminName" required maxlength="150">
+       </div>
+       <div class="group">
+        <label for="editAdminEmail">Adresse e-mail</label>
+        <input id="editAdminEmail" type="email" disabled>
+       </div>
+       <div class="group full">
+        <span class="group-label">Groupes d'accès</span>
+        <p class="note">Cochez ou décochez les groupes, puis enregistrez. Un administrateur peut appartenir à plusieurs groupes.</p>
+        <div id="editAdminGroups" class="group-checks"></div>
+       </div>
+      </div>
+
+      <div class="form-actions">
+       <button class="primary" id="saveAdminEdit" type="submit">Enregistrer les modifications</button>
+      </div>
+     </form>
+    </section>
+
+    <section class="detail-block" id="accountBlock">
+     <h4>Compte</h4>
+     <div class="form-actions">
+      <button id="toggleAdminDetail" type="button">Suspendre le compte</button>
+      <button class="danger" id="deleteAdminDetail" type="button">Supprimer le compte</button>
+     </div>
+    </section>
+
+   </div>
   </div>
  </div>
 
@@ -426,15 +436,19 @@ document.addEventListener("DOMContentLoaded", async () => {
  const inviteGroups = document.getElementById("adminGroupsInput");
  const editAdminGroups = document.getElementById("editAdminGroups");
 
- const photoAdminSelect = document.getElementById("photoAdminSelect");
+ const adminDetail = document.getElementById("adminDetail");
+ const detailFeedback = document.getElementById("detailFeedback");
+ const photoForm = document.getElementById("photoForm");
  const photoInput = document.getElementById("adminPhotoInput");
  const photoPreview = document.getElementById("photoPreview");
+ const editAdminForm = document.getElementById("editAdminForm");
 
  let admins = [];
  let groups = [];
  let memberships = [];
  let rightsCatalog = {modules:[], permissions:[], groupPerms:[]};
  let currentUser = null;
+ let currentAdminId = null;
 
  const PHOTO_BUCKET = "admin-photos";
  const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
@@ -453,12 +467,21 @@ document.addEventListener("DOMContentLoaded", async () => {
  function notify(message,type="error") {
   feedback.textContent = message;
   feedback.className = "feedback " + type;
-  feedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+
+  if(!adminDetail.hidden) {
+   detailFeedback.textContent = message;
+   detailFeedback.className = "feedback " + type;
+   detailFeedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+  } else {
+   feedback.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
  }
 
  function clearNotify() {
   feedback.textContent = "";
   feedback.className = "feedback";
+  detailFeedback.textContent = "";
+  detailFeedback.className = "feedback";
  }
 
  function escapeHTML(value) {
@@ -490,9 +513,45 @@ document.addEventListener("DOMContentLoaded", async () => {
   return data?.publicUrl || "";
  }
 
+ function avatarHTML(admin) {
+  const photoUrl = admin.photo_path
+   ? getPhotoUrl(admin.photo_path)
+   : "";
+
+  return photoUrl
+   ? `
+    <img
+     class="admin-photo"
+     src="${escapeHTML(photoUrl)}"
+     alt="Photo de ${escapeHTML(admin.display_name)}"
+     onerror="this.outerHTML='<div class=&quot;photo-placeholder&quot;>${escapeHTML(initials(admin.display_name))}</div>'"
+    >
+   `
+   : `
+    <div class="photo-placeholder">
+     ${escapeHTML(initials(admin.display_name))}
+    </div>
+   `;
+ }
+
+ function currentAdmin() {
+  return admins.find(item => item.user_id === currentAdminId) || null;
+ }
+
+ function refreshPhotoPreview() {
+  const admin = currentAdmin();
+
+  photoPreview.src = admin && admin.photo_path
+   ? getPhotoUrl(admin.photo_path)
+   : EMPTY_PHOTO;
+
+  document.getElementById("deletePhotoButton").hidden =
+   !(admin && admin.photo_path);
+ }
+
  function resetPhotoForm() {
-  document.getElementById("photoForm").reset();
-  photoPreview.src = EMPTY_PHOTO;
+  photoForm.reset();
+  refreshPhotoPreview();
  }
 
  // NAVIGATION
@@ -536,11 +595,26 @@ document.addEventListener("DOMContentLoaded", async () => {
    : '<p class="note">Aucun groupe actif. Vous pourrez en attribuer après l\'invitation.</p>';
  }
 
+ // GROUPES ET DROITS D'UN ADMINISTRATEUR
+
+ function groupIdsOf(userId) {
+  return memberships
+   .filter(m => m.admin_id === userId)
+   .map(m => m.group_id);
+ }
+
+ function groupNamesOf(userId) {
+  return groupIdsOf(userId)
+   .map(groupId => groups.find(g => g.id === groupId))
+   .filter(Boolean)
+   .map(group => group.name);
+ }
+
  // CHARGEMENT ADMINISTRATEURS
 
  async function loadAdmins() {
 
-  adminList.innerHTML = '<div class="empty">Chargement...</div>';
+  adminList.innerHTML = '<tr><td colspan="7" class="empty">Chargement...</td></tr>';
 
   const {data,error} = await db
    .from("profiles")
@@ -577,117 +651,179 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
 
   renderAdmins();
-  renderPhotoAdminOptions();
- }
 
- // SELECTION DES PHOTOS
-
- function renderPhotoAdminOptions() {
-
-  const previousValue = photoAdminSelect.value;
-
-  photoAdminSelect.innerHTML =
-   '<option value="">Sélectionner un administrateur</option>' +
-   admins.map(admin => `
-    <option value="${escapeHTML(admin.user_id)}">
-     ${escapeHTML(admin.display_name)}
-    </option>
-   `).join("");
-
-  if(admins.some(admin => admin.user_id === previousValue)) {
-   photoAdminSelect.value = previousValue;
+  if(currentAdminId) {
+   if(currentAdmin()) {
+    renderAdminDetail();
+   } else {
+    closeAdminDetail();
+   }
   }
-
-  refreshDeletePhotoButton();
  }
 
- // APERCU PHOTO EXISTANTE
+ // TABLEAU DES ADMINISTRATEURS
 
- photoAdminSelect.addEventListener("change",() => {
+ function renderAdmins() {
 
-  const admin = admins.find(
-   item => item.user_id === photoAdminSelect.value
-  );
-
-  photoInput.value = "";
-
-  if(admin && admin.photo_path) {
-   photoPreview.src = getPhotoUrl(admin.photo_path);
-  } else {
-   photoPreview.src = EMPTY_PHOTO;
-  }
-
-  refreshDeletePhotoButton();
- });
-
- function refreshDeletePhotoButton() {
-  const admin = admins.find(
-   item => item.user_id === photoAdminSelect.value
-  );
-  document.getElementById("deletePhotoButton").hidden =
-   !(admin && admin.photo_path);
- }
-
- // SUPPRESSION DE LA PHOTO ACTUELLE
-
- document.getElementById("deletePhotoButton").addEventListener("click",async () => {
-
-  clearNotify();
-
-  const adminId = photoAdminSelect.value;
-  const admin = admins.find(item => item.user_id === adminId);
-
-  if(!admin || !admin.photo_path) {
-   notify("Aucune photo à supprimer pour cet administrateur.");
+  if(!admins.length) {
+   adminList.innerHTML =
+    '<tr><td colspan="7" class="empty">Aucun administrateur enregistré.</td></tr>';
    return;
   }
 
-  if(!confirm("Supprimer la photo de " + admin.display_name + " ?")) return;
+  adminList.innerHTML = admins.map(admin => {
 
-  const button = document.getElementById("deletePhotoButton");
-  button.disabled = true;
+   const isPrincipal = admin.is_principal_admin;
+   const isActive = admin.account_status === "active";
+   const names = groupNamesOf(admin.user_id);
 
-  try {
+   const groupsCell = isPrincipal
+    ? '<span class="note">—</span>'
+    : names.length
+     ? names.map(name => `<span class="badge">${escapeHTML(name)}</span>`).join(" ")
+     : '<span class="note">Aucun groupe</span>';
 
-   const {error:updateError} = await db
-    .from("profiles")
-    .update({photo_path:null})
-    .eq("user_id",adminId);
+   return `
+    <tr class="admin-row" data-open-admin="${escapeHTML(admin.user_id)}" tabindex="0">
+     <td data-label="Photo" class="admin-cell-photo">${avatarHTML(admin)}</td>
+     <td data-label="Nom et prénoms"><strong>${escapeHTML(admin.display_name)}</strong></td>
+     <td data-label="Adresse e-mail">${escapeHTML(admin.email)}</td>
+     <td data-label="Rôle">
+      ${isPrincipal
+       ? '<span class="badge principal-badge">Principal</span>'
+       : '<span class="badge">Administrateur</span>'}
+     </td>
+     <td data-label="Groupes d'accès">${groupsCell}</td>
+     <td data-label="Statut">
+      <span class="badge ${isActive ? "active-badge" : "inactive-badge"}">
+       ${isActive ? "Actif" : "Suspendu"}
+      </span>
+     </td>
+     <td class="admin-cell-action">
+      <button class="edit" type="button" data-open-admin="${escapeHTML(admin.user_id)}">Gérer</button>
+     </td>
+    </tr>
+   `;
 
-   if(updateError) throw updateError;
+  }).join("");
 
-   if(admin.photo_path.startsWith(adminId + "/")) {
+ }
 
-    const {error:removeError} = await db.storage
-     .from(PHOTO_BUCKET)
-     .remove([admin.photo_path]);
-
-    if(removeError) {
-     console.warn("Photo non supprimée du stockage :", removeError.message);
-    }
-   }
-
-   resetPhotoForm();
-   refreshDeletePhotoButton();
-
-   notify("Photo de " + admin.display_name + " supprimée.","success");
-
-   await loadAdmins();
-
-  } catch(error) {
-
-   console.error("[SUPPRESSION PHOTO]",error);
-   notify("Suppression impossible : " + error.message);
-
-  } finally {
-
-   button.disabled = false;
-
-  }
-
+ // Un seul écouteur sur le tableau : il survit aux rafraîchissements.
+ adminList.addEventListener("click",event => {
+  const trigger = event.target.closest("[data-open-admin]");
+  if(trigger) openAdminDetail(trigger.dataset.openAdmin);
  });
 
- // APERCU NOUVEAU FICHIER
+ adminList.addEventListener("keydown",event => {
+  if(
+   (event.key === "Enter" || event.key === " ") &&
+   event.target.matches("tr[data-open-admin]")
+  ) {
+   event.preventDefault();
+   openAdminDetail(event.target.dataset.openAdmin);
+  }
+ });
+
+ // FENETRE DE GESTION D'UN ADMINISTRATEUR
+
+ function openAdminDetail(id) {
+
+  const admin = admins.find(item => item.user_id === id);
+
+  if(!admin) return;
+
+  currentAdminId = id;
+  clearNotify();
+  renderAdminDetail();
+
+  adminDetail.hidden = false;
+  document.body.classList.add("modal-open");
+  adminDetail.querySelector(".admin-detail").scrollTop = 0;
+ }
+
+ function closeAdminDetail() {
+
+  currentAdminId = null;
+  adminDetail.hidden = true;
+  document.body.classList.remove("modal-open");
+
+  photoForm.reset();
+  photoPreview.src = EMPTY_PHOTO;
+  document.getElementById("deletePhotoButton").hidden = true;
+
+  editAdminForm.reset();
+  editAdminGroups.innerHTML = "";
+
+  clearNotify();
+ }
+
+ function renderAdminDetail() {
+
+  const admin = currentAdmin();
+
+  if(!admin) return;
+
+  const isPrincipal = admin.is_principal_admin;
+  const isActive = admin.account_status === "active";
+
+  document.getElementById("adminDetailTitle").textContent = admin.display_name;
+
+  document.getElementById("adminDetailSub").textContent =
+   admin.email + " · " +
+   (isPrincipal ? "Administrateur principal" : "Administrateur") + " · " +
+   (isActive ? "Compte actif" : "Compte suspendu");
+
+  // Photo
+
+  photoInput.value = "";
+  refreshPhotoPreview();
+
+  // Informations et groupes
+
+  document.getElementById("editAdminName").value = admin.display_name;
+  document.getElementById("editAdminEmail").value = admin.email;
+
+  const currentIds = groupIdsOf(admin.user_id);
+
+  // Les groupes désactivés que l'administrateur possède encore restent visibles,
+  // pour qu'un enregistrement ne les retire pas par erreur.
+  const selectableGroups = groups.filter(
+   group => group.is_active || currentIds.includes(group.id)
+  );
+
+  editAdminGroups.innerHTML = selectableGroups.length
+   ? selectableGroups.map(group => `
+    <label class="check-row">
+     <input type="checkbox" value="${escapeHTML(group.id)}" ${currentIds.includes(group.id) ? "checked" : ""}>
+     <span>${escapeHTML(group.name)}${group.is_active ? "" : " (désactivé)"}</span>
+    </label>
+   `).join("")
+   : '<p class="note">Aucun groupe disponible. Créez d\'abord un groupe.</p>';
+
+  editAdminForm.hidden = isPrincipal;
+  document.getElementById("principalNote").hidden = !isPrincipal;
+
+  // Compte
+
+  document.getElementById("accountBlock").hidden = isPrincipal;
+
+  const toggle = document.getElementById("toggleAdminDetail");
+  toggle.textContent = isActive ? "Suspendre le compte" : "Réactiver le compte";
+  toggle.className = isActive ? "danger" : "edit";
+ }
+
+ document.getElementById("closeAdminDetail").addEventListener("click",closeAdminDetail);
+
+ adminDetail.addEventListener("click",event => {
+  if(event.target === adminDetail) closeAdminDetail();
+ });
+
+ document.addEventListener("keydown",event => {
+  if(event.key === "Escape" && !adminDetail.hidden) closeAdminDetail();
+ });
+
+ // SELECTION DES PHOTOS
 
  photoInput.addEventListener("change",() => {
 
@@ -712,24 +848,80 @@ document.addEventListener("DOMContentLoaded", async () => {
   photoPreview.src = URL.createObjectURL(file);
  });
 
- // ANNULER PHOTO
+ // SUPPRESSION DE LA PHOTO ACTUELLE
 
- document.getElementById("resetPhotoButton").addEventListener("click",() => {
-  resetPhotoForm();
+ document.getElementById("deletePhotoButton").addEventListener("click",async () => {
+
+  clearNotify();
+
+  const admin = currentAdmin();
+
+  if(!admin || !admin.photo_path) {
+   notify("Aucune photo à supprimer pour cet administrateur.");
+   return;
+  }
+
+  if(!confirm("Supprimer la photo de " + admin.display_name + " ?")) return;
+
+  const button = document.getElementById("deletePhotoButton");
+  button.disabled = true;
+
+  try {
+
+   const {error:updateError} = await db
+    .from("profiles")
+    .update({photo_path:null})
+    .eq("user_id",admin.user_id);
+
+   if(updateError) throw updateError;
+
+   if(admin.photo_path.startsWith(admin.user_id + "/")) {
+
+    const {error:removeError} = await db.storage
+     .from(PHOTO_BUCKET)
+     .remove([admin.photo_path]);
+
+    if(removeError) {
+     console.warn("Photo non supprimée du stockage :", removeError.message);
+    }
+   }
+
+   resetPhotoForm();
+
+   notify("Photo de " + admin.display_name + " supprimée.","success");
+
+   await loadAdmins();
+
+  } catch(error) {
+
+   console.error("[SUPPRESSION PHOTO]",error);
+   notify("Suppression impossible : " + error.message);
+
+  } finally {
+
+   button.disabled = false;
+
+  }
+
  });
 
  // ENREGISTREMENT PHOTO
 
- document.getElementById("photoForm").addEventListener("submit",async event => {
+ photoForm.addEventListener("submit",async event => {
 
   event.preventDefault();
   clearNotify();
 
-  const adminId = photoAdminSelect.value;
+  const admin = currentAdmin();
   const file = photoInput.files?.[0];
 
-  if(!adminId || !file) {
-   notify("Sélectionnez un administrateur et une photo.");
+  if(!admin) {
+   notify("Administrateur introuvable.");
+   return;
+  }
+
+  if(!file) {
+   notify("Choisissez une photo à enregistrer.");
    return;
   }
 
@@ -740,13 +932,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if(file.size > MAX_PHOTO_SIZE) {
    notify("La photo dépasse la limite de 5 Mo.");
-   return;
-  }
-
-  const admin = admins.find(item => item.user_id === adminId);
-
-  if(!admin) {
-   notify("Administrateur introuvable.");
    return;
   }
 
@@ -765,7 +950,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     file.type === "image/png" ? "png" : "webp";
 
    const filePath =
-    adminId + "/" + Date.now() + "." + extension;
+    admin.user_id + "/" + Date.now() + "." + extension;
 
    // 1. Envoi vers Supabase Storage
 
@@ -785,7 +970,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    const {error:updateError} = await db
     .from("profiles")
     .update({photo_path:uploadedPath})
-    .eq("user_id",adminId);
+    .eq("user_id",admin.user_id);
 
    if(updateError) throw updateError;
 
@@ -796,7 +981,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    if(
     admin.photo_path &&
     admin.photo_path !== uploadedPath &&
-    admin.photo_path.startsWith(adminId + "/")
+    admin.photo_path.startsWith(admin.user_id + "/")
    ) {
 
     const {error:removeError} = await db.storage
@@ -861,264 +1046,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  });
 
- // AFFICHAGE ADMINISTRATEURS
-
- // GROUPES ET DROITS D'UN ADMINISTRATEUR
-
- function groupIdsOf(userId) {
-  return memberships
-   .filter(m => m.admin_id === userId)
-   .map(m => m.group_id);
- }
-
- function renderMemberships(admin, isPrincipal) {
-
-  if(isPrincipal) return "";
-
-  const ids = groupIdsOf(admin.user_id);
-
-  const chips = ids
-   .map(groupId => groups.find(g => g.id === groupId))
-   .filter(Boolean)
-   .map(group => `
-    <span class="badge membership-chip">
-     ${escapeHTML(group.name)}
-     <button
-      type="button"
-      class="link-btn"
-      data-remove-membership="${escapeHTML(admin.user_id)}|${escapeHTML(group.id)}"
-      aria-label="Retirer le groupe ${escapeHTML(group.name)} de ${escapeHTML(admin.display_name)}"
-     >Retirer</button>
-    </span>
-   `).join("");
-
-  return `
-   <div class="memberships">
-    <p class="memberships-title">Groupes d'accès</p>
-    <p>${chips || '<span class="badge">Aucun groupe</span>'}</p>
-   </div>
-  `;
- }
-
- async function removeMembership(adminId, groupId) {
-
-  const admin = admins.find(item => item.user_id === adminId);
-  const group = groups.find(item => item.id === groupId);
-
-  if(!admin || !group) return;
-
-  const confirmation = confirm(
-   "Retirer le groupe « " + group.name + " » à " + admin.display_name +
-   " ? Il perdra les droits de ce groupe, sauf ceux qu'il tient d'un autre groupe."
-  );
-
-  if(!confirmation) return;
-
-  try {
-
-   const {error} = await db
-    .from("admin_group_members")
-    .delete()
-    .eq("admin_id",adminId)
-    .eq("group_id",groupId);
-
-   if(error) throw error;
-
-   await loadAdmins();
-
-   notify("Groupe retiré.","success");
-
-  } catch(error) {
-
-   console.error("[RETRAIT GROUPE]",error);
-   notify("Retrait impossible : " + error.message);
-
-  }
-
- }
-
- function renderAdmins() {
-
-  if(!admins.length) {
-   adminList.innerHTML =
-    '<div class="empty">Aucun administrateur enregistré.</div>';
-   return;
-  }
-
-  adminList.innerHTML = admins.map(admin => {
-
-   const isPrincipal = admin.is_principal_admin;
-   const isActive = admin.account_status === "active";
-   const photoUrl = admin.photo_path
-    ? getPhotoUrl(admin.photo_path)
-    : "";
-
-   const avatar = photoUrl
-    ? `
-     <img
-      class="admin-photo"
-      src="${escapeHTML(photoUrl)}"
-      alt="Photo de ${escapeHTML(admin.display_name)}"
-      onerror="this.outerHTML='<div class=&quot;photo-placeholder&quot;>${escapeHTML(initials(admin.display_name))}</div>'"
-     >
-    `
-    : `
-     <div class="photo-placeholder">
-      ${escapeHTML(initials(admin.display_name))}
-     </div>
-    `;
-
-   return `
-    <article class="item">
-
-     ${avatar}
-
-     <div class="item-info">
-
-      <h4>${escapeHTML(admin.display_name)}</h4>
-
-      <p>${escapeHTML(admin.email)}</p>
-
-      <p>
-       ${isPrincipal
-        ? '<span class="badge principal-badge">Administrateur principal</span>'
-        : '<span class="badge">Administrateur</span>'}
-      </p>
-
-      <p>
-       <span class="badge ${isActive ? "active-badge" : "inactive-badge"}">
-        ${isActive ? "Compte actif" : "Compte suspendu"}
-       </span>
-      </p>
-
-      ${renderMemberships(admin, isPrincipal)}
-
-     </div>
-
-     ${!isPrincipal ? `
-
-      <div class="item-actions">
-
-       <button
-        class="edit"
-        data-edit-admin="${escapeHTML(admin.user_id)}"
-        type="button"
-       >Modifier</button>
-
-       <button
-        class="${isActive ? "danger" : "edit"}"
-        data-toggle-admin="${escapeHTML(admin.user_id)}"
-        data-status="${isActive ? "suspend" : "activate"}"
-        type="button"
-       >
-        ${isActive ? "Suspendre" : "Réactiver"}
-       </button>
-
-       <button
-        class="danger"
-        data-delete-admin="${escapeHTML(admin.user_id)}"
-        type="button"
-       >Supprimer</button>
-
-      </div>
-
-     ` : `
-      <div>
-       <span class="badge principal-badge">Compte protégé</span>
-      </div>
-     `}
-
-    </article>
-   `;
-
-  }).join("");
-
-  adminList.querySelectorAll("[data-edit-admin]").forEach(button => {
-   button.addEventListener("click",() => {
-    openAdminEdit(button.dataset.editAdmin);
-   });
-  });
-
-  adminList.querySelectorAll("[data-toggle-admin]").forEach(button => {
-   button.addEventListener("click",() => {
-    toggleAdmin(
-     button.dataset.toggleAdmin,
-     button.dataset.status
-    );
-   });
-  });
-
-  adminList.querySelectorAll("[data-remove-membership]").forEach(button => {
-   button.addEventListener("click",() => {
-    const [adminId, groupId] = button.dataset.removeMembership.split("|");
-    removeMembership(adminId, groupId);
-   });
-  });
-
-  adminList.querySelectorAll("[data-delete-admin]").forEach(button => {
-   button.addEventListener("click",() => {
-    deleteAdmin(button.dataset.deleteAdmin);
-   });
-  });
-
- }
-
- // MODIFICATION ADMINISTRATEUR
-
- const editAdminPanel = document.getElementById("editAdminPanel");
- const editAdminForm = document.getElementById("editAdminForm");
-
- function closeAdminEdit() {
-  editAdminForm.reset();
-  editAdminPanel.classList.add("hidden");
- }
-
- function openAdminEdit(id) {
-
-  const admin = admins.find(item => item.user_id === id);
-
-  if(!admin || admin.is_principal_admin) return;
-
-  document.getElementById("editAdminId").value = admin.user_id;
-  document.getElementById("editAdminName").value = admin.display_name;
-  document.getElementById("editAdminEmail").value = admin.email;
-
-  const activeGroups = groups.filter(group => group.is_active);
-
-  const currentIds = groupIdsOf(admin.user_id);
-
-  // Les groupes désactivés que l'administrateur possède encore restent visibles,
-  // pour qu'un enregistrement ne les retire pas par erreur.
-  const selectableGroups = groups.filter(
-   group => group.is_active || currentIds.includes(group.id)
-  );
-
-  editAdminGroups.innerHTML = selectableGroups.length
-   ? selectableGroups.map(group => `
-    <label class="check-row">
-     <input type="checkbox" value="${escapeHTML(group.id)}" ${currentIds.includes(group.id) ? "checked" : ""}>
-     <span>${escapeHTML(group.name)}${group.is_active ? "" : " (désactivé)"}</span>
-    </label>
-   `).join("")
-   : '<p class="note">Aucun groupe disponible. Créez d\'abord un groupe.</p>';
-
-  editAdminPanel.classList.remove("hidden");
-
-  editAdminPanel.scrollIntoView({
-   behavior:"smooth",
-   block:"start"
-  });
- }
-
- document.getElementById("cancelAdminEdit").addEventListener("click",closeAdminEdit);
+ // MODIFICATION DES INFORMATIONS ET DES GROUPES
 
  editAdminForm.addEventListener("submit",async event => {
 
   event.preventDefault();
   clearNotify();
 
-  const id = document.getElementById("editAdminId").value;
-  const admin = admins.find(item => item.user_id === id);
+  const admin = currentAdmin();
 
   if(!admin || admin.is_principal_admin) {
    notify("Cet administrateur ne peut pas être modifié.");
@@ -1145,12 +1080,12 @@ document.addEventListener("DOMContentLoaded", async () => {
    const {error:updateError} = await db
     .from("profiles")
     .update({display_name:name})
-    .eq("user_id",id);
+    .eq("user_id",admin.user_id);
 
    if(updateError) throw updateError;
 
    // Seules les différences sont écrites : les groupes non modifiés ne sont pas touchés.
-   const currentIds = groupIdsOf(id);
+   const currentIds = groupIdsOf(admin.user_id);
    const toAdd = selectedIds.filter(groupId => !currentIds.includes(groupId));
    const toRemove = currentIds.filter(groupId => !selectedIds.includes(groupId));
 
@@ -1159,7 +1094,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const {error:deleteError} = await db
      .from("admin_group_members")
      .delete()
-     .eq("admin_id",id)
+     .eq("admin_id",admin.user_id)
      .in("group_id",toRemove);
 
     if(deleteError) throw deleteError;
@@ -1170,15 +1105,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     const {error:insertError} = await db
      .from("admin_group_members")
      .insert(toAdd.map(groupId => ({
-      admin_id:id,
+      admin_id:admin.user_id,
       group_id:groupId,
       assigned_by:currentUser.id
      })));
 
     if(insertError) throw insertError;
    }
-
-   closeAdminEdit();
 
    await loadAdmins();
 
@@ -1203,6 +1136,19 @@ document.addEventListener("DOMContentLoaded", async () => {
  });
 
  // SUSPENSION / REACTIVATION
+
+ document.getElementById("toggleAdminDetail").addEventListener("click",() => {
+
+  const admin = currentAdmin();
+
+  if(!admin) return;
+
+  toggleAdmin(
+   admin.user_id,
+   admin.account_status === "active" ? "suspend" : "activate"
+  );
+
+ });
 
  async function toggleAdmin(id,action) {
 
@@ -1244,6 +1190,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  // SUPPRESSION ADMINISTRATEUR
 
+ document.getElementById("deleteAdminDetail").addEventListener("click",() => {
+
+  const admin = currentAdmin();
+
+  if(admin) deleteAdmin(admin.user_id);
+
+ });
 
  // Lit le vrai message renvoyé par la fonction Edge (et non le texte générique).
  async function functionErrorMessage(error) {
@@ -1550,6 +1503,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderGroups();
   renderGroupOptions();
   renderAdmins();
+  if(currentAdminId && currentAdmin()) renderAdminDetail();
  }
 
  // AFFICHAGE DES GROUPES
