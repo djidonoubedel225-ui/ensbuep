@@ -168,13 +168,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // 3. LIEN ACTIF DE NAVIGATION
     // =========================================
 
-    const currentPage = window.location.pathname;
+    const cleanPath = path => path.replace(/\.html$/, "").replace(/\/index$/, "").replace(/\/+$/, "");
+    const currentPage = cleanPath(window.location.pathname);
 
     if (mainNav) {
         mainNav.querySelectorAll("a").forEach(link => {
             const linkUrl = new URL(link.href, window.location.origin);
 
-            if (linkUrl.pathname === currentPage) {
+            if (cleanPath(linkUrl.pathname) === currentPage) {
                 link.classList.add("active");
             } else {
                 link.classList.remove("active");

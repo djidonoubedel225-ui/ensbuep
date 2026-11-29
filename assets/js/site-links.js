@@ -33,13 +33,18 @@
         return isSubpage ? "../" + value.replace(/^\.\//, "") : value;
     }
 
+    // Les adresses publiées n'ont pas l'extension .html (ex. /pages/le-buep).
+    function cleanPath(path) {
+        return path.replace(/\.html$/, "").replace(/\/index$/, "").replace(/\/+$/, "");
+    }
+
     function isCurrentPage(href) {
         const file = href.split("#")[0].split("?")[0].split("/").pop();
         if (!file) return false;
         if (file === "index.html") {
             return !isSubpage;
         }
-        return window.location.pathname.endsWith("/" + file);
+        return cleanPath(window.location.pathname).endsWith("/" + cleanPath(file));
     }
 
     // Réutilise la lecture unique faite par site-settings.js

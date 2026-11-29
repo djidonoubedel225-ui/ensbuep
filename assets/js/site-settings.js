@@ -448,46 +448,68 @@
     ----------------------------------------- */
 
     function applyBureauPresentation(identity) {
-        const content = document.querySelector("[data-presentation]");
-        const photosBox = document.querySelector("[data-presentation-photos]");
+        const container = document.querySelector("[data-presentation]");
 
-        if (content) {
-            const text = String(identity.presentation_fr || "").trim();
+        if (!container) return;
 
-            if (text) {
-                const paragraphs = text
-                    .split(/\n\s*\n/)
-                    .map(par => par.trim())
-                    .filter(Boolean);
+        const text = String(identity.presentation_fr || "").trim();
 
-                content.textContent = "";
+        const paragraphs = text
+            ? text.split(/\n\s*\n/).map(par => par.trim()).filter(Boolean)
+            : [];
 
-                paragraphs.forEach(par => {
-                    const p = document.createElement("p");
-                    p.className = "presentation-paragraph";
-                    p.textContent = par;
-                    content.append(p);
-                });
+        const photos = ["presentation_photo_1", "presentation_photo_2", "presentation_photo_3"]
+            .map(key => publicUrl(identity[key]))
+            .filter(Boolean);
+
+        if (!paragraphs.length && !photos.length) return;
+
+        container.textContent = "";
+
+        const makeParagraph = par => {
+            const p = document.createElement("p");
+            p.className = "presentation-paragraph";
+            p.textContent = par;
+            return p;
+        };
+
+        const makeFigure = url => {
+            const figure = document.createElement("figure");
+            const img = document.createElement("img");
+
+            img.src = url;
+            img.alt = "";
+            img.loading = "lazy";
+            figure.append(img);
+            return figure;
+        };
+
+        const addRow = (className, items) => {
+            const row = document.createElement("div");
+
+            row.className = "bp-row " + className;
+            items.forEach(item => row.append(item));
+            container.append(row);
+        };
+
+        // Chaque des deux premiers paragraphes est accompagné d'une photo.
+        // Une rangée sans photo garde toute la largeur : pas de case vide.
+        for (let i = 0; i < 2; i++) {
+            const par = paragraphs[i];
+            const url = photos[i];
+
+            if (par && url) {
+                addRow("bp-row-pair", [makeParagraph(par), makeFigure(url)]);
+            } else if (par) {
+                addRow("bp-row-text", [makeParagraph(par)]);
+            } else if (url) {
+                addRow("bp-row-photo", [makeFigure(url)]);
             }
         }
 
-        if (photosBox) {
-            photosBox.textContent = "";
-
-            ["presentation_photo_1", "presentation_photo_2", "presentation_photo_3"]
-                .map(key => publicUrl(identity[key]))
-                .filter(Boolean)
-                .forEach(url => {
-                    const figure = document.createElement("figure");
-                    const img = document.createElement("img");
-
-                    img.src = url;
-                    img.alt = "";
-                    img.loading = "lazy";
-                    figure.append(img);
-                    photosBox.append(figure);
-                });
-        }
+        // Les paragraphes suivants, puis la troisième photo, au milieu, sur toute la largeur.
+        paragraphs.slice(2).forEach(par => addRow("bp-row-text", [makeParagraph(par)]));
+        photos.slice(2).forEach(url => addRow("bp-row-photo", [makeFigure(url)]));
     }
 
     /* -----------------------------------------
