@@ -138,7 +138,7 @@ input:focus,textarea:focus,select:focus{
 .rights-table input{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
 .rights-na{color:var(--muted)}
 </style>
-<link rel="stylesheet" href="admin-site.css?v=78">
+<link rel="stylesheet" href="admin-site.css?v=79">
 <link rel="stylesheet" href="admin-sidebar.css?v=78">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -235,10 +235,10 @@ input:focus,textarea:focus,select:focus{
      <input id="adminEmailInput" type="email" required maxlength="254" placeholder="exemple@email.com">
     </div>
     <div class="group full">
-     <label for="adminGroupInput">Groupe d'accès</label>
-     <select id="adminGroupInput">
-      <option value="">Aucun groupe pour le moment</option>
-     </select>
+     <span class="group-label">Groupes d'accès</span>
+     <div id="adminGroupsInput" class="group-checks">
+      <p class="note">Aucun groupe pour le moment.</p>
+     </div>
     </div>
    </div>
    <div class="form-actions">
@@ -304,7 +304,8 @@ input:focus,textarea:focus,select:focus{
  <div class="panel hidden" id="editAdminPanel">
   <h3>Modifier un administrateur</h3>
   <p class="note">
-   Modifiez le nom et le groupe d'accès de l'administrateur sélectionné.
+   Modifiez le nom et les groupes d'accès de l'administrateur sélectionné.
+   Un administrateur peut appartenir à plusieurs groupes.
    L'adresse e-mail ne peut pas être modifiée ici.
   </p>
 
@@ -321,10 +322,8 @@ input:focus,textarea:focus,select:focus{
      <input id="editAdminEmail" type="email" disabled>
     </div>
     <div class="group full">
-     <label for="editAdminGroup">Groupe d'accès</label>
-     <select id="editAdminGroup">
-      <option value="">Aucun groupe</option>
-     </select>
+     <span class="group-label">Groupes d'accès</span>
+     <div id="editAdminGroups" class="group-checks"></div>
     </div>
    </div>
 
@@ -421,8 +420,8 @@ document.addEventListener("DOMContentLoaded", async () => {
  const adminList = document.getElementById("adminList");
  const groupList = document.getElementById("groupList");
 
- const groupSelect = document.getElementById("adminGroupInput");
- const editAdminGroup = document.getElementById("editAdminGroup");
+ const inviteGroups = document.getElementById("adminGroupsInput");
+ const editAdminGroups = document.getElementById("editAdminGroups");
 
  const photoAdminSelect = document.getElementById("photoAdminSelect");
  const photoInput = document.getElementById("adminPhotoInput");
@@ -430,6 +429,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  let admins = [];
  let groups = [];
+ let memberships = [];
+ let rightsCatalog = {modules:[], permissions:[], groupPerms:[]};
  let currentUser = null;
 
  const PHOTO_BUCKET = "admin-photos";
@@ -522,15 +523,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const activeGroups = groups.filter(group => group.is_active);
 
-  const options =
-   '<option value="">Aucun groupe attribué</option>' +
-   activeGroups.map(group => `
-    <option value="${escapeHTML(group.id)}">
-     ${escapeHTML(group.name)}
-    </option>
-   `).join("");
-
-  groupSelect.innerHTML = options;
+  inviteGroups.innerHTML = activeGroups.length
+   ? activeGroups.map(group => `
+    <label class="check-row">
+     <input type="checkbox" value="${escapeHTML(group.id)}">
+     <span>${escapeHTML(group.name)}</span>
+    </label>
+   `).join("")
+   : '<p class="note">Aucun groupe actif. Vous pourrez en attribuer après l\'invitation.</p>';
  }
 
  // CHARGEMENT ADMINISTRATEURS
@@ -555,6 +555,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   if(error) throw error;
 
   admins = data || [];
+
+  const [memRes, modRes, permRes, gpRes] = await Promise.all([
+   db.from("admin_group_members").select("admin_id,group_id"),
+   db.from("modules").select("id,name,slug,is_active").order("name"),
+   db.from("permissions").select("id,module_id,action_key,label"),
+   db.from("group_permissions").select("group_id,permission_id")
+  ]);
+
+  const firstError = [memRes, modRes, permRes, gpRes].find(r => r.error);
+  if(firstError) throw firstError.error;
+
+  memberships = memRes.data || [];
+  rightsCatalog = {
+   modules: modRes.data || [],
+   permissions: permRes.data || [],
+   groupPerms: gpRes.data || []
+  };
 
   renderAdmins();
   renderPhotoAdminOptions();
@@ -772,6 +789,117 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  // AFFICHAGE ADMINISTRATEURS
 
+ // GROUPES ET DROITS D'UN ADMINISTRATEUR
+
+ function groupIdsOf(userId) {
+  return memberships
+   .filter(m => m.admin_id === userId)
+   .map(m => m.group_id);
+ }
+
+ function renderMemberships(admin, isPrincipal) {
+
+  if(isPrincipal) return "";
+
+  const ids = groupIdsOf(admin.user_id);
+
+  const chips = ids
+   .map(groupId => groups.find(g => g.id === groupId))
+   .filter(Boolean)
+   .map(group => `
+    <span class="badge membership-chip">
+     ${escapeHTML(group.name)}
+     <button
+      type="button"
+      class="link-btn"
+      data-remove-membership="${escapeHTML(admin.user_id)}|${escapeHTML(group.id)}"
+      aria-label="Retirer le groupe ${escapeHTML(group.name)} de ${escapeHTML(admin.display_name)}"
+     >Retirer</button>
+    </span>
+   `).join("");
+
+  return `
+   <div class="memberships">
+    <p class="memberships-title">Groupes d'accès</p>
+    <p>${chips || '<span class="badge">Aucun groupe</span>'}</p>
+    ${renderRightsDetails(ids)}
+   </div>
+  `;
+ }
+
+ function renderRightsDetails(ids) {
+
+  const items = ids
+   .map(groupId => groups.find(g => g.id === groupId))
+   .filter(Boolean)
+   .map(group => {
+
+    const rights = rightsCatalog.groupPerms
+     .filter(gp => gp.group_id === group.id)
+     .map(gp => rightsCatalog.permissions.find(p => p.id === gp.permission_id))
+     .filter(Boolean)
+     .map(perm => {
+      const mod = rightsCatalog.modules.find(m => m.id === perm.module_id);
+      return (mod ? mod.name : "Module") + " : " + (perm.label || perm.action_key);
+     });
+
+    return `
+     <li>
+      <strong>${escapeHTML(group.name)}</strong>
+      ${rights.length
+       ? "<ul>" + rights.map(r => `<li>${escapeHTML(r)}</li>`).join("") + "</ul>"
+       : '<span class="note">Aucun droit défini.</span>'}
+     </li>
+    `;
+   }).join("");
+
+  if(!items) return "";
+
+  return `
+   <details class="rights-details">
+    <summary>Voir les droits accordés</summary>
+    <ul>${items}</ul>
+   </details>
+  `;
+ }
+
+ async function removeMembership(adminId, groupId) {
+
+  const admin = admins.find(item => item.user_id === adminId);
+  const group = groups.find(item => item.id === groupId);
+
+  if(!admin || !group) return;
+
+  const confirmation = confirm(
+   "Retirer le groupe « " + group.name + " » à " + admin.display_name +
+   " ? Il perdra les droits de ce groupe, sauf ceux qu'il tient d'un autre groupe."
+  );
+
+  if(!confirmation) return;
+
+  try {
+
+   const {error} = await db
+    .from("admin_group_members")
+    .delete()
+    .eq("admin_id",adminId)
+    .eq("group_id",groupId);
+
+   if(error) throw error;
+
+   await loadAdmins();
+
+   notify("Groupe retiré.","success");
+
+  } catch(error) {
+
+   console.error("[RETRAIT GROUPE]",error);
+   notify("Retrait impossible : " + error.message);
+
+  }
+
+ }
+
  function renderAdmins() {
 
   if(!admins.length) {
@@ -825,6 +953,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ${isActive ? "Compte actif" : "Compte suspendu"}
        </span>
       </p>
+
+      ${renderMemberships(admin, isPrincipal)}
 
      </div>
 
@@ -881,6 +1011,13 @@ document.addEventListener("DOMContentLoaded", async () => {
    });
   });
 
+  adminList.querySelectorAll("[data-remove-membership]").forEach(button => {
+   button.addEventListener("click",() => {
+    const [adminId, groupId] = button.dataset.removeMembership.split("|");
+    removeMembership(adminId, groupId);
+   });
+  });
+
   adminList.querySelectorAll("[data-delete-admin]").forEach(button => {
    button.addEventListener("click",() => {
     deleteAdmin(button.dataset.deleteAdmin);
@@ -911,13 +1048,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const activeGroups = groups.filter(group => group.is_active);
 
-  editAdminGroup.innerHTML =
-   '<option value="">Aucun groupe</option>' +
-   activeGroups.map(group => `
-    <option value="${escapeHTML(group.id)}">
-     ${escapeHTML(group.name)}
-    </option>
-   `).join("");
+  const currentIds = groupIdsOf(admin.user_id);
+
+  // Les groupes désactivés que l'administrateur possède encore restent visibles,
+  // pour qu'un enregistrement ne les retire pas par erreur.
+  const selectableGroups = groups.filter(
+   group => group.is_active || currentIds.includes(group.id)
+  );
+
+  editAdminGroups.innerHTML = selectableGroups.length
+   ? selectableGroups.map(group => `
+    <label class="check-row">
+     <input type="checkbox" value="${escapeHTML(group.id)}" ${currentIds.includes(group.id) ? "checked" : ""}>
+     <span>${escapeHTML(group.name)}${group.is_active ? "" : " (désactivé)"}</span>
+    </label>
+   `).join("")
+   : '<p class="note">Aucun groupe disponible. Créez d\'abord un groupe.</p>';
 
   editAdminPanel.classList.remove("hidden");
 
@@ -943,7 +1089,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   const name = document.getElementById("editAdminName").value.trim();
-  const groupId = editAdminGroup.value || null;
+  const selectedIds = [
+   ...editAdminGroups.querySelectorAll('input[type="checkbox"]:checked')
+  ].map(input => input.value);
 
   if(!name) {
    notify("Le nom de l'administrateur est obligatoire.");
@@ -964,22 +1112,31 @@ document.addEventListener("DOMContentLoaded", async () => {
 
    if(updateError) throw updateError;
 
-   const {error:deleteError} = await db
-    .from("admin_group_members")
-    .delete()
-    .eq("admin_id",id);
+   // Seules les différences sont écrites : les groupes non modifiés ne sont pas touchés.
+   const currentIds = groupIdsOf(id);
+   const toAdd = selectedIds.filter(groupId => !currentIds.includes(groupId));
+   const toRemove = currentIds.filter(groupId => !selectedIds.includes(groupId));
 
-   if(deleteError) throw deleteError;
+   if(toRemove.length) {
 
-   if(groupId) {
+    const {error:deleteError} = await db
+     .from("admin_group_members")
+     .delete()
+     .eq("admin_id",id)
+     .in("group_id",toRemove);
+
+    if(deleteError) throw deleteError;
+   }
+
+   if(toAdd.length) {
 
     const {error:insertError} = await db
      .from("admin_group_members")
-     .insert({
+     .insert(toAdd.map(groupId => ({
       admin_id:id,
       group_id:groupId,
       assigned_by:currentUser.id
-     });
+     })));
 
     if(insertError) throw insertError;
    }
@@ -1121,7 +1278,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   const email = document.getElementById("adminEmailInput")
    .value.trim().toLowerCase();
 
-  const groupId = groupSelect.value || null;
+  const selectedGroupIds = [
+   ...inviteGroups.querySelectorAll('input[type="checkbox"]:checked')
+  ].map(input => input.value);
+
+  // L'invitation reçoit le premier groupe ; les suivants sont ajoutés juste après.
+  const groupId = selectedGroupIds[0] || null;
+  const extraGroupIds = selectedGroupIds.slice(1);
 
   if(!displayName || !email) {
    notify("Veuillez renseigner le nom et l'adresse e-mail.");
@@ -1162,6 +1325,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
    if(error) throw error;
    if(data?.error) throw new Error(data.error);
+
+   if(extraGroupIds.length && data?.user_id) {
+
+    const {error:extraError} = await db
+     .from("admin_group_members")
+     .insert(extraGroupIds.map(extraId => ({
+      admin_id:data.user_id,
+      group_id:extraId,
+      assigned_by:currentUser.id
+     })));
+
+    if(extraError) throw extraError;
+   }
 
    document.getElementById("adminForm").reset();
 
@@ -1336,6 +1512,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   renderGroups();
   renderGroupOptions();
+  renderAdmins();
  }
 
  // AFFICHAGE DES GROUPES

@@ -339,3 +339,85 @@ input.ref-code,
 html body, html body * {
     word-spacing: .14em;
 }
+
+/* =========================================
+   GROUPES D'ACCÈS DES ADMINISTRATEURS
+   ========================================= */
+
+.group-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--navy, #102744);
+}
+
+.group-checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+}
+
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border, #e7e9ed);
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.memberships {
+    margin-top: 10px;
+    min-width: 0;
+}
+
+.memberships-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted, #748091);
+    margin: 0 0 6px;
+}
+
+.membership-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 6px 6px 0;
+}
+
+.link-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: #a33a3a;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rights-details {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.rights-details summary {
+    cursor: pointer;
+    color: var(--navy, #102744);
+    font-weight: 600;
+}
+
+.rights-details ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+}
+
+.rights-details li {
+    margin-bottom: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
