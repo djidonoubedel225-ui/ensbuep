@@ -1,0 +1,238 @@
+/* =========================================
+   PAGE « LE BUEP »
+   Mise en page de la présentation, du bureau,
+   du calendrier électoral et de la devise.
+   Les couleurs et polices viennent de style.css.
+   ========================================= */
+
+/* ---------- Bannière ---------- */
+
+.bp-banner {
+    padding: 80px 0 72px;
+}
+
+.bp-banner h1 {
+    font-size: clamp(44px, 6vw, 60px);
+    line-height: 1.05;
+    margin: 14px 0 16px;
+}
+
+.bp-banner p {
+    max-width: 560px;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+/* ---------- Présentation ---------- */
+
+.bp-presentation {
+    padding: 88px 0 72px;
+}
+
+.bp-presentation .section-heading {
+    margin-bottom: 44px;
+}
+
+.bp-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+}
+
+.bp-text {
+    max-width: none;
+    margin-top: 0;
+    min-width: 0;
+}
+
+.bp-text .presentation-paragraph {
+    margin: 0 0 20px;
+    font-size: 16px;
+    line-height: 1.85;
+    color: #596575;
+    text-align: justify;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+}
+
+.bp-text .presentation-paragraph:first-child {
+    font-size: 19px;
+    line-height: 1.7;
+    color: var(--navy, #102744);
+}
+
+.bp-photos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    margin: 0;
+    min-width: 0;
+}
+
+.bp-photos figure {
+    margin: 0;
+    min-width: 0;
+}
+
+.bp-photos figure:nth-child(3) {
+    grid-column: span 2;
+}
+
+.bp-photos img {
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+    border-radius: 16px;
+    display: block;
+}
+
+.bp-photos figure:nth-child(3) img {
+    height: 170px;
+}
+
+/* ---------- Bureau ---------- */
+
+.bp-board {
+    background: var(--white, #ffffff);
+    padding: 80px 0;
+}
+
+.bp-head {
+    margin-bottom: 40px;
+}
+
+.bp-head h2 {
+    margin: 10px 0 0;
+    font-size: 34px;
+    color: var(--navy, #102744);
+}
+
+.bp-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.bp-card {
+    background: var(--light, #f5f6f8);
+    border-top: 3px solid var(--gold, #c9a34f);
+    border-radius: 14px;
+    padding: 24px;
+    min-width: 0;
+}
+
+.bp-card h3 {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--navy, #102744);
+}
+
+.bp-card p {
+    margin: 10px 0 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #596575;
+    text-align: justify;
+    hyphens: auto;
+}
+
+/* ---------- Calendrier ---------- */
+
+.bp-calendar {
+    padding: 80px 0;
+}
+
+.bp-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.bp-step {
+    border-top: 2px solid var(--gold, #c9a34f);
+    padding-top: 20px;
+    min-width: 0;
+}
+
+.bp-step strong {
+    display: block;
+    font-size: 22px;
+    color: var(--navy, #102744);
+}
+
+.bp-step p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #596575;
+}
+
+/* ---------- Devise ---------- */
+
+.bp-motto {
+    background: var(--white, #ffffff);
+    border-top: 1px solid var(--border, #e7e9ed);
+    padding: 64px 0;
+    text-align: center;
+}
+
+.bp-motto-line {
+    margin: 14px 0 0;
+    font-size: 24px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--navy, #102744);
+}
+
+.bp-motto-line i {
+    font-style: normal;
+    color: var(--gold, #c9a34f);
+    margin: 0 6px;
+}
+
+.bp-motto p:last-child {
+    margin: 22px 0 0;
+    font-size: 15px;
+    line-height: 1.8;
+    color: #596575;
+}
+
+/* ---------- Adaptation aux écrans étroits ---------- */
+
+@media (max-width: 900px) {
+    .bp-split,
+    .bp-cards,
+    .bp-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bp-split {
+        gap: 36px;
+    }
+
+    .bp-banner h1 {
+        font-size: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+    .bp-photos {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .bp-photos figure:nth-child(3) {
+        grid-column: auto;
+    }
+
+    .bp-motto-line {
+        font-size: 19px;
+    }
+
+    .bp-head h2 {
+        font-size: 28px;
+    }
+}
