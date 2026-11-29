@@ -236,3 +236,53 @@
         font-size: 28px;
     }
 }
+
+/* ---------- Tablettes et téléphones : lecture d'abord ---------- */
+
+@media (max-width: 900px) {
+
+    /* Texte aligné à gauche, sans coupure de mots : évite les écarts et les coupures disgracieuses. */
+    .bp-text .presentation-paragraph,
+    .bp-card p {
+        text-align: left;
+        hyphens: manual;
+        -webkit-hyphens: manual;
+    }
+
+    /* Espacements verticaux réduits entre les blocs. */
+    .bp-presentation {
+        padding: 56px 0 40px;
+    }
+
+    .bp-presentation .section-heading {
+        margin-bottom: 28px;
+    }
+
+    .bp-text .presentation-paragraph {
+        margin-bottom: 16px;
+    }
+
+    .bp-board,
+    .bp-calendar {
+        padding: 48px 0;
+    }
+
+    .bp-head {
+        margin-bottom: 24px;
+    }
+
+    .bp-steps {
+        gap: 16px;
+    }
+
+    .bp-motto {
+        padding: 40px 0;
+    }
+
+    /* Pas de cadre vide quand il n'y a pas de photo. */
+    .bp-photos:empty {
+        display: none !important;
+        margin: 0;
+        padding: 0;
+    }
+}
