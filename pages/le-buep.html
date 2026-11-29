@@ -13,6 +13,7 @@
 
     <script>try{var l=JSON.parse(localStorage.getItem("buep-logo-cache")||"null");if(l&&l.data){document.documentElement.style.setProperty("--buep-logo","url(\""+l.data+"\")");document.documentElement.classList.add("logo-cached")}}catch(e){}</script>
     <link rel="stylesheet" href="../assets/css/style.css?v=137">
+    <link rel="stylesheet" href="../assets/css/le-buep.css?v=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=optional" media="print" onload="this.media='all'">
@@ -72,11 +73,11 @@
 
     <main>
 
-        <section class="page-banner">
+        <section class="page-banner bp-banner">
             <div class="container">
                 <span class="eyebrow">NOTRE INSTITUTION</span>
                 <h1>LE BUEP</h1>
-                <p>Découvrez le Bureau d'Union des Élèves-Professeurs de l'ENS de Porto-Novo.</p>
+                <p>Le Bureau d'Union des Élèves-Professeurs de l'ENS de Porto-Novo, organe exécutif de l'Union.</p>
 
                 <div class="breadcrumb">
                     <a href="../index.html">Accueil</a>
@@ -86,7 +87,7 @@
             </div>
         </section>
 
-        <section class="section-padding">
+        <section class="section-padding bp-presentation">
             <div class="container">
 
                 <div class="section-heading">
@@ -97,10 +98,53 @@
 
                 <p class="institution-motto" data-motto hidden></p>
 
-                <div class="presentation-photos" data-presentation-photos></div>
+                <div class="bp-split">
+                    <div class="institution-content bp-text" data-presentation data-db></div>
+                    <div class="presentation-photos bp-photos" data-presentation-photos></div>
+                </div>
 
-                <div class="institution-content" data-presentation data-db></div>
+            </div>
+        </section>
 
+        <section class="bp-board">
+            <div class="container">
+                <div class="bp-head">
+                    <span class="eyebrow">LE BUREAU</span>
+                    <h2>Neuf membres, neuf responsabilités</h2>
+                </div>
+                <div class="bp-cards">
+                    <article class="bp-card"><h3>Président</h3><p>Conduit le bureau, coordonne les activités et assure les relations extérieures de l'Union.</p></article>
+                    <article class="bp-card"><h3>Premier vice-président</h3><p>Veille aux affaires académiques et à l'organisation des travaux dirigés, avec les clubs.</p></article>
+                    <article class="bp-card"><h3>Deuxième vice-président</h3><p>S'occupe de la vie sociale, culturelle et sportive, ainsi que de la propreté et de la sécurité.</p></article>
+                    <article class="bp-card"><h3>Secrétaire général</h3><p>Diffuse l'information, tient le courrier et porte la parole du bureau.</p></article>
+                    <article class="bp-card"><h3>Secrétaire général adjoint</h3><p>Seconde le secrétaire général, le remplace au besoin et veille au suivi des activités.</p></article>
+                    <article class="bp-card"><h3>Trésorier général</h3><p>Veille à la rigueur administrative du bureau et assure la continuité de ses dossiers.</p></article>
+                    <article class="bp-card"><h3>Trésorier général adjoint</h3><p>Seconde le trésorier général et le remplace en cas de besoin.</p></article>
+                    <article class="bp-card"><h3>Organisateur général</h3><p>Prend en charge l'organisation matérielle des activités et la tenue des biens de l'Union.</p></article>
+                    <article class="bp-card"><h3>Organisateur général adjoint</h3><p>Assiste l'organisateur général et le remplace en cas de besoin.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-padding bp-calendar">
+            <div class="container">
+                <div class="bp-head">
+                    <span class="eyebrow">LE CALENDRIER</span>
+                    <h2>Le renouvellement du bureau</h2>
+                </div>
+                <div class="bp-steps">
+                    <div class="bp-step"><strong>1er septembre</strong><p>Ouverture du processus électoral.</p></div>
+                    <div class="bp-step"><strong>Scrutin</strong><p>Élection au suffrage universel direct, avec au moins 30 % de participation.</p></div>
+                    <div class="bp-step"><strong>15 octobre</strong><p>Clôture du processus au plus tard.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="bp-motto">
+            <div class="container">
+                <span class="eyebrow">DEVISE DE L'UNION</span>
+                <p class="bp-motto-line">Travail <i>·</i> Solidarité <i>·</i> Excellence</p>
+                <p>Vive l'École Normale Supérieure de Porto-Novo, vive l'Union des Élèves-Professeurs, vive le BUEP.</p>
             </div>
         </section>
 
