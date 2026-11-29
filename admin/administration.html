@@ -138,7 +138,7 @@ input:focus,textarea:focus,select:focus{
 .rights-table input{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
 .rights-na{color:var(--muted)}
 </style>
-<link rel="stylesheet" href="admin-site.css?v=80">
+<link rel="stylesheet" href="admin-site.css?v=81">
 <link rel="stylesheet" href="admin-sidebar.css?v=78">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -236,7 +236,7 @@ input:focus,textarea:focus,select:focus{
     </div>
     <div class="group full">
      <span class="group-label">Groupes d'accès</span>
-     <div id="adminGroupsInput" class="group-checks">
+     <div id="adminGroupsInput" class="group-select-wrap">
       <p class="note">Aucun groupe pour le moment.</p>
      </div>
     </div>
@@ -263,13 +263,12 @@ input:focus,textarea:focus,select:focus{
       <th scope="col">Nom et prénoms</th>
       <th scope="col">Adresse e-mail</th>
       <th scope="col">Rôle</th>
-      <th scope="col">Groupes d'accès</th>
       <th scope="col">Statut</th>
-      <th scope="col"><span class="sr-only">Action</span></th>
+      <th scope="col" class="admin-cell-action">Gestion</th>
      </tr>
     </thead>
     <tbody id="adminList">
-     <tr><td colspan="7" class="empty">Chargement des administrateurs...</td></tr>
+     <tr><td colspan="6" class="empty">Chargement des administrateurs...</td></tr>
     </tbody>
    </table>
   </div>
@@ -338,7 +337,7 @@ input:focus,textarea:focus,select:focus{
        <div class="group full">
         <span class="group-label">Groupes d'accès</span>
         <p class="note">Cochez ou décochez les groupes, puis enregistrez. Un administrateur peut appartenir à plusieurs groupes.</p>
-        <div id="editAdminGroups" class="group-checks"></div>
+        <div id="editAdminGroups" class="group-select-wrap"></div>
        </div>
       </div>
 
@@ -579,20 +578,70 @@ document.addEventListener("DOMContentLoaded", async () => {
 
  });
 
+// SELECTEUR DE GROUPES (liste déroulante à cases rondes)
+
+ function groupSelectHTML(groupsToShow, checkedIds, emptyText) {
+
+  if(!groupsToShow.length) {
+   return `<p class="note">${emptyText}</p>`;
+  }
+
+  const options = groupsToShow.map(group => `
+   <label class="group-option">
+    <span class="group-option-name">${escapeHTML(group.name)}${group.is_active ? "" : " (désactivé)"}</span>
+    <input type="checkbox" value="${escapeHTML(group.id)}" data-name="${escapeHTML(group.name)}" ${checkedIds.includes(group.id) ? "checked" : ""}>
+    <span class="group-dot" aria-hidden="true"></span>
+   </label>
+  `).join("");
+
+  return `
+   <details class="group-select">
+    <summary class="group-select-trigger">
+     <span class="group-select-text"></span>
+     <span class="group-select-chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="group-select-list">${options}</div>
+   </details>
+  `;
+ }
+
+ function updateGroupSelect(select) {
+
+  const names = [...select.querySelectorAll('input[type="checkbox"]:checked')]
+   .map(input => input.dataset.name);
+
+  select.querySelector(".group-select-text").textContent =
+   names.length ? names.join(", ") : "Sélectionner des groupes d'accès";
+
+  select.classList.toggle("has-value", names.length > 0);
+ }
+
+ function refreshGroupSelects(container) {
+  container.querySelectorAll(".group-select").forEach(updateGroupSelect);
+ }
+
+ document.addEventListener("change",event => {
+  const select = event.target.closest?.(".group-select");
+  if(select) updateGroupSelect(select);
+ });
+
+ document.getElementById("adminForm").addEventListener("reset",() => {
+  setTimeout(() => refreshGroupSelects(inviteGroups), 0);
+ });
+
  // GROUPES DISPONIBLES
 
  function renderGroupOptions() {
 
   const activeGroups = groups.filter(group => group.is_active);
 
-  inviteGroups.innerHTML = activeGroups.length
-   ? activeGroups.map(group => `
-    <label class="check-row">
-     <input type="checkbox" value="${escapeHTML(group.id)}">
-     <span>${escapeHTML(group.name)}</span>
-    </label>
-   `).join("")
-   : '<p class="note">Aucun groupe actif. Vous pourrez en attribuer après l\'invitation.</p>';
+  inviteGroups.innerHTML = groupSelectHTML(
+   activeGroups,
+   [],
+   "Aucun groupe actif. Vous pourrez en attribuer après l'invitation."
+  );
+
+  refreshGroupSelects(inviteGroups);
  }
 
  // GROUPES ET DROITS D'UN ADMINISTRATEUR
@@ -603,18 +652,11 @@ document.addEventListener("DOMContentLoaded", async () => {
    .map(m => m.group_id);
  }
 
- function groupNamesOf(userId) {
-  return groupIdsOf(userId)
-   .map(groupId => groups.find(g => g.id === groupId))
-   .filter(Boolean)
-   .map(group => group.name);
- }
-
  // CHARGEMENT ADMINISTRATEURS
 
  async function loadAdmins() {
 
-  adminList.innerHTML = '<tr><td colspan="7" class="empty">Chargement...</td></tr>';
+  adminList.innerHTML = '<tr><td colspan="6" class="empty">Chargement...</td></tr>';
 
   const {data,error} = await db
    .from("profiles")
@@ -667,7 +709,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if(!admins.length) {
    adminList.innerHTML =
-    '<tr><td colspan="7" class="empty">Aucun administrateur enregistré.</td></tr>';
+    '<tr><td colspan="6" class="empty">Aucun administrateur enregistré.</td></tr>';
    return;
   }
 
@@ -675,14 +717,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
    const isPrincipal = admin.is_principal_admin;
    const isActive = admin.account_status === "active";
-   const names = groupNamesOf(admin.user_id);
-
-   const groupsCell = isPrincipal
-    ? '<span class="note">—</span>'
-    : names.length
-     ? names.map(name => `<span class="badge">${escapeHTML(name)}</span>`).join(" ")
-     : '<span class="note">Aucun groupe</span>';
-
    return `
     <tr class="admin-row" data-open-admin="${escapeHTML(admin.user_id)}" tabindex="0">
      <td data-label="Photo" class="admin-cell-photo">${avatarHTML(admin)}</td>
@@ -693,7 +727,6 @@ document.addEventListener("DOMContentLoaded", async () => {
        ? '<span class="badge principal-badge">Principal</span>'
        : '<span class="badge">Administrateur</span>'}
      </td>
-     <td data-label="Groupes d'accès">${groupsCell}</td>
      <td data-label="Statut">
       <span class="badge ${isActive ? "active-badge" : "inactive-badge"}">
        ${isActive ? "Actif" : "Suspendu"}
@@ -792,14 +825,13 @@ document.addEventListener("DOMContentLoaded", async () => {
    group => group.is_active || currentIds.includes(group.id)
   );
 
-  editAdminGroups.innerHTML = selectableGroups.length
-   ? selectableGroups.map(group => `
-    <label class="check-row">
-     <input type="checkbox" value="${escapeHTML(group.id)}" ${currentIds.includes(group.id) ? "checked" : ""}>
-     <span>${escapeHTML(group.name)}${group.is_active ? "" : " (désactivé)"}</span>
-    </label>
-   `).join("")
-   : '<p class="note">Aucun groupe disponible. Créez d\'abord un groupe.</p>';
+  editAdminGroups.innerHTML = groupSelectHTML(
+   selectableGroups,
+   currentIds,
+   "Aucun groupe disponible. Créez d'abord un groupe."
+  );
+
+  refreshGroupSelects(editAdminGroups);
 
   editAdminForm.hidden = isPrincipal;
   document.getElementById("principalNote").hidden = !isPrincipal;
