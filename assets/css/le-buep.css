@@ -241,12 +241,14 @@
 
 @media (max-width: 900px) {
 
-    /* Texte aligné à gauche, sans coupure de mots : évite les écarts et les coupures disgracieuses. */
+    /* Texte justifié, sans coupure de mots : un mot trop long passe à la ligne suivante. */
     .bp-text .presentation-paragraph,
     .bp-card p {
-        text-align: left;
-        hyphens: manual;
-        -webkit-hyphens: manual;
+        text-align: justify;
+        hyphens: none;
+        -webkit-hyphens: none;
+        word-break: normal;
+        overflow-wrap: normal;
     }
 
     /* Espacements verticaux réduits entre les blocs. */
