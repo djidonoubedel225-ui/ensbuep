@@ -296,6 +296,9 @@ input:focus,textarea:focus,select:focus{
     <button class="secondary" id="resetPhotoButton" type="button">
      Annuler
     </button>
+    <button class="danger" id="deletePhotoButton" type="button" hidden>
+     Supprimer la photo actuelle
+    </button>
    </div>
   </form>
  </div>
@@ -594,6 +597,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   if(admins.some(admin => admin.user_id === previousValue)) {
    photoAdminSelect.value = previousValue;
   }
+
+  refreshDeletePhotoButton();
  }
 
  // APERCU PHOTO EXISTANTE
@@ -611,6 +616,75 @@ document.addEventListener("DOMContentLoaded", async () => {
   } else {
    photoPreview.src = EMPTY_PHOTO;
   }
+
+  refreshDeletePhotoButton();
+ });
+
+ function refreshDeletePhotoButton() {
+  const admin = admins.find(
+   item => item.user_id === photoAdminSelect.value
+  );
+  document.getElementById("deletePhotoButton").hidden =
+   !(admin && admin.photo_path);
+ }
+
+ // SUPPRESSION DE LA PHOTO ACTUELLE
+
+ document.getElementById("deletePhotoButton").addEventListener("click",async () => {
+
+  clearNotify();
+
+  const adminId = photoAdminSelect.value;
+  const admin = admins.find(item => item.user_id === adminId);
+
+  if(!admin || !admin.photo_path) {
+   notify("Aucune photo à supprimer pour cet administrateur.");
+   return;
+  }
+
+  if(!confirm("Supprimer la photo de " + admin.display_name + " ?")) return;
+
+  const button = document.getElementById("deletePhotoButton");
+  button.disabled = true;
+
+  try {
+
+   const {error:updateError} = await db
+    .from("profiles")
+    .update({photo_path:null})
+    .eq("user_id",adminId);
+
+   if(updateError) throw updateError;
+
+   if(admin.photo_path.startsWith(adminId + "/")) {
+
+    const {error:removeError} = await db.storage
+     .from(PHOTO_BUCKET)
+     .remove([admin.photo_path]);
+
+    if(removeError) {
+     console.warn("Photo non supprimée du stockage :", removeError.message);
+    }
+   }
+
+   resetPhotoForm();
+   refreshDeletePhotoButton();
+
+   notify("Photo de " + admin.display_name + " supprimée.","success");
+
+   await loadAdmins();
+
+  } catch(error) {
+
+   console.error("[SUPPRESSION PHOTO]",error);
+   notify("Suppression impossible : " + error.message);
+
+  } finally {
+
+   button.disabled = false;
+
+  }
+
  });
 
  // APERCU NOUVEAU FICHIER
@@ -822,44 +896,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    <div class="memberships">
     <p class="memberships-title">Groupes d'accès</p>
     <p>${chips || '<span class="badge">Aucun groupe</span>'}</p>
-    ${renderRightsDetails(ids)}
    </div>
-  `;
- }
-
- function renderRightsDetails(ids) {
-
-  const items = ids
-   .map(groupId => groups.find(g => g.id === groupId))
-   .filter(Boolean)
-   .map(group => {
-
-    const rights = rightsCatalog.groupPerms
-     .filter(gp => gp.group_id === group.id)
-     .map(gp => rightsCatalog.permissions.find(p => p.id === gp.permission_id))
-     .filter(Boolean)
-     .map(perm => {
-      const mod = rightsCatalog.modules.find(m => m.id === perm.module_id);
-      return (mod ? mod.name : "Module") + " : " + (perm.label || perm.action_key);
-     });
-
-    return `
-     <li>
-      <strong>${escapeHTML(group.name)}</strong>
-      ${rights.length
-       ? "<ul>" + rights.map(r => `<li>${escapeHTML(r)}</li>`).join("") + "</ul>"
-       : '<span class="note">Aucun droit défini.</span>'}
-     </li>
-    `;
-   }).join("");
-
-  if(!items) return "";
-
-  return `
-   <details class="rights-details">
-    <summary>Voir les droits accordés</summary>
-    <ul>${items}</ul>
-   </details>
   `;
  }
 
